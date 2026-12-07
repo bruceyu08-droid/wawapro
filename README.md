@@ -2,6 +2,8 @@
 
 浏览器试玩：<https://bruceyu08-droid.github.io/wawapro/>
 
+Pages 发布源是分支 `main`、目录 `/`（仓库根目录的 `index.html`）。若这个地址还是 404，到仓库 Settings → Pages，Build and deployment 选 Deploy from a branch，Branch 选 `main`，文件夹选 `/ (root)`，保存后再等一两分钟。仓库主页也可以设成同一个地址。
+
 这是风格化 3D 荷塘跳跃的静态页面。主画布仍是 Canvas 2D，荷塘画在离屏 WebGL 画布上（`js/ww/19c-world3d.js`），再贴回主画布。玩法、分数、皮肤和落点判定与小游戏一致。存档用 `localStorage`。微信接口和云开发在 `js/wx-host.js` 里做成浏览器桩，页面再加载原来的 `js/adapter.js` 和 `js/ww-bundle.js`。
 
 本地打开：在本目录起一个静态服务器，访问站点根目录（不要直接双击 `index.html`）。GitHub Pages 的项目站点前缀是 `/wawapro/`，页面里的地址都是相对路径。
