@@ -1,0 +1,51 @@
+{
+  "description": "给我哇哇跳 — 微信小游戏。上传前把 appid 换成公众平台里的 AppID，见仓库 README。",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "glob",
+        "value": "js/ww/**/*.js"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "preloadBackgroundData": false,
+    "minified": false,
+    "newFeature": true,
+    "coverView": false,
+    "nodeModules": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": false,
+    "scopeDataCheck": false,
+    "uglifyFileName": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": false,
+    "uploadWithSourceMap": true,
+    "compileHotReLoad": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useIsolateContext": true,
+    "useCompilerModule": false,
+    "userConfirmedUseCompilerModuleSwitch": false,
+    "disableUseStrict": true,
+    "minifyWXSS": true,
+    "minifyWXML": true
+  },
+  "compileType": "game",
+  "libVersion": "3.7.1",
+  "appid": "wxYOURAPPID",
+  "projectname": "给我哇哇跳",
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}
