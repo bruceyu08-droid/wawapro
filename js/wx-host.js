@@ -316,7 +316,10 @@
   loadText('js/adapter.js').then(function (code) {
     runScoped(code, 'js/adapter.js');
     if (!GameGlobal.location) GameGlobal.location = {};
-    GameGlobal.location.search = pageWindow.location.search || '';
+    // Home screen first, so the start-screen pond is what opens. ?intro=1 still runs the attract demo.
+    var search = pageWindow.location.search || '';
+    if (search.indexOf('intro=1') < 0 && search.indexOf('nointro') < 0) search += (search ? '&' : '?') + 'nointro=1';
+    GameGlobal.location.search = search;
     GameGlobal.location.href = pageWindow.location.href || '';
     GameGlobal.location.hash = pageWindow.location.hash || '';
     GameGlobal.PointerEvent = pageWindow.PointerEvent;

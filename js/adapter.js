@@ -68,19 +68,6 @@ function offscreen(w, h) {
   return ensureStyle(c);
 }
 
-function offscreenGL(w, h) {
-  // WebGL stays off the on-screen canvas. iOS replaces the visible buffer if a second
-  // wx.createCanvas() is created, so the 3D view is an offscreen target composited by drawImage.
-  var c = null, width = Math.max(1, w || 1), height = Math.max(1, h || 1);
-  if (typeof wx.createOffscreenCanvas === 'function') {
-    try { c = wx.createOffscreenCanvas({ type: 'webgl', width: width, height: height }); } catch (e) {}
-    if (!c) { try { c = wx.createOffscreenCanvas({ type: 'webgl2', width: width, height: height }); } catch (e2) {} }
-    if (!c) { try { c = wx.createOffscreenCanvas(width, height); } catch (e3) {} }
-  }
-  if (!c || c === screen) return null;
-  return ensureStyle(c);
-}
-
 var listeners = {};
 function addEventListener(type, fn) { (listeners[type] || (listeners[type] = [])).push(fn); }
 function removeEventListener(type, fn) {
@@ -224,7 +211,6 @@ g.addEventListener = addEventListener;
 g.removeEventListener = removeEventListener;
 g.wwDocument = wwDocument;
 g.wwOffscreen = offscreen;
-g.wwOffscreenGL = offscreenGL;
 g.wwLoading = ld;
 try { g['document'] = wwDocument; } catch (e) {}
 g.localStorage = new Storage();
