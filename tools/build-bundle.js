@@ -8,7 +8,7 @@ const files = [
   '01-config.js', '02-assets.js', '03-sfx.js', '04-audio.js', '05-deco.js',
   '06-prog.js', '07-eco.js', '08-meta.js', '09-feedback.js', '10-revive.js',
   '11-juice.js', '12-codex.js', '13-late.js', '14-platform.js', '15-social.js',
-  '16-socialui.js', '17-state.js', '18-rules.js', '19-skinfx.js', '19b-stage.js', '19c-world3d.js', '20-render.js',
+  '16-socialui.js', '17-state.js', '18-rules.js', '19-skinfx.js', '19b-stage.js', '19c-world3d.js', '19d-toy.js', '20-render.js',
   '21-ui.js', '22-metaui.js', '23-input.js', '24-intro.js', '25-main.js',
 ];
 

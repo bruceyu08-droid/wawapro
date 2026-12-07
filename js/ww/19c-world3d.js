@@ -245,7 +245,7 @@ WW.World3D = (function () {
   function gather(st) {
     const parts = [], F = st.frog, t = st.time || 0;
     const sk = pose.skin, body = tint(GREEN, sk, t, 1), belly = tint(BELLY, sk, t, 0.22);
-    const specB = sk.fx === 'sheen' ? 0.55 + 0.25 * Math.max(0, Math.sin(t * 1.7)) : 0.16;
+    const specB = sk.fx === 'sheen' ? 0.55 + 0.25 * Math.max(0, Math.sin(t * 1.7)) : 0.08;
     const glow = sk.fx === 'glow' ? 0.22 : (sk.fx === 'rainbow' ? 0.12 : 0);
     function push(p) { p.z = p.pos ? p.pos[2] : (p.p0 ? p.p0[2] : 0); parts.push(p); }
     const cam = st.cam || { x: 0, y: 0 };
@@ -266,7 +266,7 @@ WW.World3D = (function () {
         tiltR = ((F.x - pd.x) / (pd.r || 1)) * 0.12 * k;
         tiltP = ((F.y - pd.y) / (pd.ry || pd.r || 1)) * 0.12 * k;
       }
-      const A = axes(0, tiltP, tiltR);
+      const A = axes(((pd.id || 0) % 7) * 0.55, tiltP, tiltR);
       const bottom = [x - A.up[0] * (1 - A.up[1]) * h * 0.15, top - A.up[1] * h, z - A.up[2] * (1 - A.up[1]) * h * 0.15];
       // Keep the top centre on (x, top, z) when the pad is level.
       bottom[0] = x - A.up[0] * h; bottom[1] = top - A.up[1] * h; bottom[2] = z - A.up[2] * h;
@@ -274,25 +274,18 @@ WW.World3D = (function () {
       let warm = 0;
       if (pd === focus && F.mode !== 'charge') warm = 0.1 * (1 - night * 0.55);
       if (pd === cur && F.mode === 'charge') warm = 0.2 * (1 - night * 0.4);
-      const col = PC[kind] || PC.lily;
-      const side = [col[0] * 0.55, col[1] * 0.52, col[2] * 0.48];
-      push({ kind: diamond ? 'dia' : 'cyl', pos: bottom, axes: A, radii: [rx, h, rz], color: side, spec: 0.16, alpha: 1, lit: 1, warm: warm * 0.25, night: night });
-      const domeH = Math.min(22, h * 0.24);
-      const dome = [x, top + 1.2 - domeH, z];
-      const topCol = [Math.min(1, col[0] * 1.04), Math.min(1, col[1] * 1.05), Math.min(1, col[2] * 1.02)];
-      const domeK = diamond ? 0.7 : 0.97;
-      push({ kind: 'ell', pos: dome, axes: A, radii: [rx * domeK, domeH, rz * domeK], color: topCol, spec: 0.22, alpha: 1, lit: 1, warm: warm, night: night });
-      const crown = [x + A.up[0] * 1.4, top + A.up[1] * 1.4, z + A.up[2] * 1.4];
-      if (kind === 'cap') push({ kind: 'ell', pos: crown, axes: A, radii: [rx * 0.42, 2.2, rz * 0.42], color: [0.86, 0.22, 0.24], spec: 0.4, alpha: 1, lit: 1, warm: 0.1, night: night });
-      if (kind === 'tin') push({ kind: 'ell', pos: crown, axes: A, radii: [rx * 0.78, 2.4, rz * 0.78], color: [0.92, 0.95, 0.96], spec: 0.45, alpha: 1, lit: 1, warm: 0, night: night });
-      if (kind === 'milk') push({ kind: 'ell', pos: [crown[0], crown[1] - h * 0.35, crown[2]], axes: A, radii: [rx * 0.72, 4, rz * 0.2], color: [0.25, 0.48, 0.78], spec: 0.2, alpha: 1, lit: 1, warm: 0, night: night });
-      if (kind === 'box') push({ kind: 'ell', pos: crown, axes: A, radii: [rx * 0.18, 3, rz * 0.7], color: [0.86, 0.72, 0.42], spec: 0.15, alpha: 1, lit: 1, warm: 0.05, night: night });
+      // Visual thickness only. topY / PH / pd.r stay the jump surface.
+      const VIS = { lily: 16, wood: 22, cap: 14, tin: 20, box: 28, raft: 16, soap: 14, milk: 36 };
+      const TOY = { lily: 'lily', wood: 'wood', cap: 'cap', tin: 'tin', box: 'crate', raft: 'raft', soap: 'soap', milk: 'milk' };
+      const vh = VIS[kind] || 16;
+      bottom[0] = x - A.up[0] * vh; bottom[1] = top - A.up[1] * vh; bottom[2] = z - A.up[2] * vh;
+      const gloss = (kind === 'tin' || kind === 'cap') ? 0.55 : (kind === 'soap' ? 0.28 : 0.12);
+      push({ kind: 'toy', toy: TOY[kind] || 'lily', pos: bottom, axes: A, radii: [rx, vh, rz], color: [1, 1, 1], spec: gloss, alpha: 1, lit: 1, warm: warm, glow: kind === 'lily' ? 0.03 : 0, night: night });
       if (pd.bonus || (WW.BONUS_PADS && WW.BONUS_PADS[kind] && !pd.used)) {
         push({ kind: 'ring', pos: [x, top + 3.5, z], radii: [rx * 1.08, 2.4, rz * 1.08], color: [1, 0.84, 0.32], spec: 0.3, alpha: 0.62, lit: 1, warm: 0.45, night: 0 });
       }
       if (F && pd === cur && (F.mode === 'idle' || F.mode === 'charge' || F.mode === 'land' || F.mode === 'turn')) {
-        push({ kind: 'ell', pos: [F.x + 28, top + 2.2, F.y + 70], axes: ID, radii: [24, 0.8, 72], color: [0.08, 0.12, 0.1], spec: 0, alpha: 0.55, lit: 0, warm: 0, night: 0 });
-        push({ kind: 'ell', pos: [F.x + 4, top + 2.6, F.y + 6], axes: ID, radii: [24, 0.5, 16], color: [0.04, 0.07, 0.05], spec: 0, alpha: 0.62, lit: 0, warm: 0, night: 0 });
+        push({ kind: 'ell', pos: [F.x + 14, top + 1.6, F.y + 34], axes: ID, radii: [20, 0.4, 36], color: [0.05, 0.1, 0.08], spec: 0, alpha: 0.3, lit: 0, warm: 0, night: 0 });
       }
     });
     // frog
@@ -313,32 +306,41 @@ WW.World3D = (function () {
         let toe = add(chain[2], scl(toeDir, 20));
         if (plant > 0.45) toe[1] = pose.surface + 2;
         const limb = body;
-        push({ kind: 'cap', p0: chain[0], p1: chain[1], rad: 9.5, color: limb, spec: specB, alpha: 1, lit: 1, glow: glow, night: night * 0.35 });
-        push({ kind: 'cap', p0: chain[1], p1: chain[2], rad: 6.2, color: limb, spec: specB, alpha: 1, lit: 1, glow: glow, night: night * 0.35 });
-        push({ kind: 'cap', p0: chain[2], p1: toe, rad: 4.6, color: [limb[0] * 0.85, limb[1] * 0.9, limb[2] * 0.8], spec: 0.1, alpha: 1, lit: 1, glow: 0, night: night * 0.35 });
+        function pushLimb(p0, p1, rad) {
+          if (len(sub(p1, p0)) < 0.5) return;
+          const B = segBasis(p0, p1);
+          push({ kind: 'toy', toy: 'limb', pos: p0, axes: { right: B.right, up: B.up, back: B.back }, radii: [rad, B.len, rad], color: limb, spec: specB, alpha: 1, lit: 1, glow: glow, night: night * 0.35 });
+        }
+        pushLimb(chain[0], chain[1], 9.5);
+        pushLimb(chain[1], chain[2], 6.4);
+        const footA = { right: pose.axes.right, up: pose.axes.up, back: [-pose.axes.forward[0], -pose.axes.forward[1], -pose.axes.forward[2]] };
+        push({ kind: 'toy', toy: 'web', pos: chain[2], axes: footA, radii: [11, 5, 18], color: limb, spec: 0.12, alpha: 1, lit: 1, glow: 0.04, night: night * 0.3 });
         const sh = bpt(side * 16, 12, -8), hand = bpt(side * 20, 4 - sm.fold * 10, -18 + sm.trail * 22);
-        push({ kind: 'cap', p0: sh, p1: hand, rad: 4.4, color: limb, spec: specB * 0.6, alpha: 1, lit: 1, glow: glow, night: night * 0.35 });
+        pushLimb(sh, hand, 4.6);
       }
-      push({ kind: 'ell', pos: bpt(0, 6, 2), axes: pose.axes, radii: [40 * pose.sx, 26 * pose.sy * pose.breath, 34], color: body, spec: 0.35, alpha: 1, lit: 1, warm: F.mode === 'charge' ? 0.12 : 0, glow: glow, night: night * 0.25 });
-      push({ kind: 'ell', pos: bpt(0, 1, -6), axes: pose.axes, radii: [26 * pose.sx, 16 * pose.sy, 16], color: belly, spec: 0.15, alpha: 1, lit: 1, glow: 0, night: night * 0.15 });
-      push({ kind: 'ell', pos: bpt(0, 24, -14), axes: pose.head, radii: [26, 22 * (pose.blink > 0.8 ? 0.9 : 1), 24], color: body, spec: 0.35, alpha: 1, lit: 1, glow: glow, night: night * 0.2 });
+      push({ kind: 'toy', toy: 'frogBody', pos: bpt(0, -14, 6), axes: pose.axes, radii: [34 * pose.sx, 34 * pose.sy * pose.breath, 28], color: body, spec: specB, alpha: 1, lit: 1, warm: F.mode === 'charge' ? 0.12 : 0, glow: glow, night: night * 0.25 });
+      push({ kind: 'ell', pos: bpt(0, -2, -10), axes: pose.axes, radii: [16 * pose.sx, 8 * pose.sy, 10], color: belly, spec: 0.08, alpha: 1, lit: 1, glow: 0, night: night * 0.15 });
+      push({ kind: 'toy', toy: 'frogHead', pos: hpt(0, -6, 2), axes: pose.head, radii: [22, 20 * (pose.blink > 0.8 ? 0.92 : 1), 18], color: body, spec: specB, alpha: 1, lit: 1, glow: glow, night: night * 0.2 });
       if (sk.fx === 'sheen') {
         const glint = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.7));
         push({ kind: 'ell', pos: hpt(-6, 8, -16), axes: pose.head, radii: [7, 3.2, 2.4], color: [1, 0.98, 0.9], spec: 0.2, alpha: 0.55 * glint, lit: 0, night: 0 });
       }
       const eyeY = pose.blink > 0.5 ? 1.6 : 10;
       for (const s of [-1, 1]) {
-        push({ kind: 'ell', pos: hpt(s * 12, 7, -14), axes: pose.head, radii: [10.5, eyeY, 10], color: EYE, spec: 0.45, alpha: 1, lit: 1, glow: 0, night: 0 });
-        if (pose.blink < 0.5) push({ kind: 'ell', pos: hpt(s * 12.4, 6.4, -22), axes: pose.head, radii: [4.2, 4.6, 3.6], color: PUPIL, spec: 0.15, alpha: 1, lit: 1, night: 0 });
+        push({ kind: 'ell', pos: hpt(s * 12, 7, -14), axes: pose.head, radii: [10.5, eyeY, 10], color: EYE, spec: 0.55, alpha: 1, lit: 1, glow: 0, night: 0 });
+        if (pose.blink < 0.5) {
+          push({ kind: 'ell', pos: hpt(s * 12.4, 6.4, -22), axes: pose.head, radii: [4.2, 4.6, 3.6], color: PUPIL, spec: 0.15, alpha: 1, lit: 1, night: 0 });
+          push({ kind: 'ell', pos: hpt(s * 14.6, 10.2, -22), axes: pose.head, radii: [2.1, 2.1, 1.4], color: [1, 1, 1], spec: 0, alpha: 0.95, lit: 0, night: 0 });
+        }
         push({ kind: 'ell', pos: hpt(s * 14, 1, -8), axes: pose.head, radii: [5.5, 3.2, 3.4], color: [0.9, 0.42, 0.4], spec: 0.1, alpha: 0.85, lit: 1, night: 0 });
       }
       push({ kind: 'ell', pos: hpt(0, -3, -16), axes: pose.head, radii: [9, 2.2, 3], color: [0.18, 0.12, 0.08], spec: 0.05, alpha: 1, lit: 1, night: 0 });
       if (sk.fx === 'crown') {
-        for (let i = 0; i < 5; i++) push({ kind: 'ell', pos: hpt((i - 2) * 7, 20, -2), axes: pose.head, radii: [3.2, 8, 3.2], color: [0.95, 0.78, 0.22], spec: 0.7, alpha: 1, lit: 1, warm: 0.25, night: 0 });
+        push({ kind: 'toy', toy: 'crown', pos: hpt(0, 14, 2), axes: pose.head, radii: [18, 16, 18], color: [1, 1, 1], spec: 0.7, alpha: 1, lit: 1, warm: 0.2, night: 0 });
       }
     }
     function seat(x, z, rx, rz) {
-      push({ kind: 'ell', pos: [x + rx * 0.7, 5.4, z + rz * 1.15], axes: ID, radii: [rx * 0.85, 0.7, rz * 1.45], color: [0.08, 0.2, 0.26], spec: 0, alpha: 0.38, lit: 0, night: 0 });
+      push({ kind: 'ell', pos: [x + rx * 1.2, 1.2, z + rz * 2.15], axes: ID, radii: [rx * 0.8, 0.4, rz * 1.7], color: [0.05, 0.12, 0.16], spec: 0, alpha: 0.32, lit: 0, night: 0 });
     }
     // pond life
     let decoN = 0;
@@ -348,85 +350,87 @@ WW.World3D = (function () {
       const sz = d.size || 40, yb = d.layer === 'surf' ? 3 : -2;
       if (d.kind === 'weed' || (d.name && d.name.indexOf('waterweed') === 0)) {
         seat(d.x, d.y, sz * 0.22, sz * 0.16);
-        for (let i = 0; i < 5; i++) {
-          const a = d.ph + i * 1.25;
-          const ox = Math.cos(a) * sz * 0.1, oz = Math.sin(a) * sz * 0.08;
-          const sway = Math.sin(t * 1.3 + d.ph + i) * sz * 0.1;
-          const tip = [d.x + ox + sway, sz * (0.42 + (i % 3) * 0.08), d.y + oz];
-          push({ kind: 'cap', p0: [d.x + ox * 0.4, -8, d.y + oz * 0.4], p1: tip, rad: 4.2 + (i % 2), color: [0.16, 0.48, 0.28], spec: 0.08, alpha: 1, lit: 1, night: night });
-          push({ kind: 'ell', pos: tip, axes: axes(a, 0.9, 0), radii: [sz * 0.08, sz * 0.025, sz * 0.16], color: [0.32, 0.7, 0.32], spec: 0.12, alpha: 1, lit: 1, night: night });
-        }
+        const sway = Math.sin(t * 1.3 + (d.ph || 0)) * 0.18;
+        const A = axes(sway, 0, sway * 0.6);
+        push({ kind: 'toy', toy: 'weed', pos: [d.x, -2, d.y], axes: A, radii: [sz * 0.55, sz * 0.72, sz * 0.42], color: [1, 1, 1], spec: 0.06, alpha: 1, lit: 1, glow: 0.04, night: night });
       } else if (!d.kind && d.name && d.name.indexOf('stone') === 0) {
-        seat(d.x, d.y, sz * 0.62, sz * 0.46);
-        push({ kind: 'ell', pos: [d.x, sz * 0.08, d.y], axes: ID, radii: [sz * 0.5, sz * 0.12, sz * 0.4], color: [0.32, 0.36, 0.34], spec: 0.05, alpha: 1, lit: 1, night: night });
-        push({ kind: 'ell', pos: [d.x, sz * 0.28, d.y], axes: ID, radii: [sz * 0.46, sz * 0.3, sz * 0.36], color: [0.62, 0.64, 0.6], spec: 0.16, alpha: 1, lit: 1, night: night });
-        push({ kind: 'ell', pos: [d.x + sz * 0.28, sz * 0.16, d.y + sz * 0.12], axes: ID, radii: [sz * 0.22, sz * 0.16, sz * 0.18], color: [0.5, 0.52, 0.5], spec: 0.12, alpha: 1, lit: 1, night: night });
+        seat(d.x, d.y, sz * 0.55, sz * 0.4);
+        push({ kind: 'toy', toy: 'stone', pos: [d.x, 1, d.y], axes: axes((d.ph || 0) * 0.2, 0, 0), radii: [sz * 0.58, sz * 0.4, sz * 0.48], color: [1.05, 1.02, 0.98], spec: 0.1, alpha: 1, lit: 1, night: night });
       } else if (d.kind === 'crab') {
         const A = axes(d.rot || 0, 0, 0), leg = d.leg || 0;
-        seat(d.x, d.y, sz * 0.42, sz * 0.3);
-        push({ kind: 'ell', pos: [d.x, 8, d.y], axes: A, radii: [sz * 0.38, sz * 0.16, sz * 0.28], color: [0.84, 0.32, 0.18], spec: 0.22, alpha: 1, lit: 1, night: night });
+        seat(d.x, d.y, sz * 0.48, sz * 0.32);
+        push({ kind: 'toy', toy: 'crab', pos: [d.x, 2, d.y], axes: A, radii: [sz * 0.46, sz * 0.22, sz * 0.36], color: [1, 1, 1], spec: 0.22, alpha: 1, lit: 1, night: night });
         for (const s of [-1, 1]) {
-          const a = bptSafe(A, d.x, 9, d.y, s * sz * 0.22, 3, -sz * 0.16);
-          const b = bptSafe(A, d.x, 12 + leg * 4, d.y, s * sz * 0.48, 6, -sz * 0.32);
-          push({ kind: 'cap', p0: a, p1: b, rad: sz * 0.07, color: [0.9, 0.4, 0.22], spec: 0.25, alpha: 1, lit: 1, night: night });
-          push({ kind: 'ell', pos: b, axes: A, radii: [sz * 0.08, sz * 0.05, sz * 0.1], color: [0.95, 0.55, 0.3], spec: 0.3, alpha: 1, lit: 1, night: night });
-          const eye = bptSafe(A, d.x, 14, d.y, s * sz * 0.12, 6, -sz * 0.22);
-          push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.06, sz * 0.06, sz * 0.06], color: EYE, spec: 0.4, alpha: 1, lit: 1, night: 0 });
+          const clawP = bptSafe(A, d.x, 4, d.y, s * sz * 0.42, 2, -sz * 0.22);
+          const CA = axes((d.rot || 0) + s * (0.7 + leg * 0.35), 0.15, s * 0.4);
+          push({ kind: 'toy', toy: 'claw', pos: clawP, axes: CA, radii: [sz * 0.22, sz * 0.18, sz * 0.38], color: [1, 1, 1], spec: 0.28, alpha: 1, lit: 1, night: night });
+          for (let i = 0; i < 3; i++) {
+            const bead = bptSafe(A, d.x, 3, d.y, s * sz * (0.22 + i * 0.14), 1.5, sz * (0.08 + i * 0.08));
+            push({ kind: 'ell', pos: bead, axes: ID, radii: [sz * 0.045, sz * 0.045, sz * 0.045], color: [0.92, 0.38, 0.2], spec: 0.2, alpha: 1, lit: 1, night: night });
+          }
+          const stalk = bptSafe(A, d.x, 8, d.y, s * sz * 0.14, 0, -sz * 0.16);
+          const eye = bptSafe(A, d.x, sz * 0.18, d.y, s * sz * 0.16, sz * 0.1, -sz * 0.24);
+          const SB = segBasis(stalk, eye);
+          push({ kind: 'toy', toy: 'limb', pos: stalk, axes: { right: SB.right, up: SB.up, back: SB.back }, radii: [sz * 0.025, SB.len, sz * 0.025], color: [0.9, 0.36, 0.18], spec: 0.15, alpha: 1, lit: 1, night: night });
+          push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.055, sz * 0.055, sz * 0.055], color: EYE, spec: 0.45, alpha: 1, lit: 1, night: 0 });
+          push({ kind: 'ell', pos: [eye[0], eye[1] + 0.4, eye[2]], axes: ID, radii: [sz * 0.022, sz * 0.022, sz * 0.022], color: PUPIL, spec: 0.1, alpha: 1, lit: 1, night: 0 });
         }
       } else if (d.kind === 'lobster') {
         const A = axes((d.rot || 0) - Math.PI / 2, 0, 0), flick = d.flick || 0;
-        seat(d.x, d.y, sz * 0.34, sz * 0.2);
-        push({ kind: 'ell', pos: [d.x, 8, d.y], axes: A, radii: [sz * 0.16, sz * 0.12, sz * 0.32], color: [0.78, 0.22, 0.16], spec: 0.22, alpha: 1, lit: 1, night: night });
-        let prev = bptSafe(A, d.x, 7, d.y, 0, 0, sz * 0.24);
-        for (let i = 0; i < 3; i++) {
-          const curl = flick * (i + 1) * 0.55;
-          const nxt = bptSafe(axes((d.rot || 0) - Math.PI / 2, curl, 0), d.x, 6, d.y, 0, curl * 10, sz * (0.24 + (i + 1) * 0.12));
-          push({ kind: 'cap', p0: prev, p1: nxt, rad: sz * (0.11 - i * 0.018), color: [0.86, 0.28, 0.18], spec: 0.18, alpha: 1, lit: 1, night: night });
-          prev = nxt;
-        }
+        seat(d.x, d.y, sz * 0.36, sz * 0.22);
+        const bodyA = { right: A.right, up: A.up, back: A.forward };
+        push({ kind: 'toy', toy: 'lobster', pos: [d.x, sz * 0.12, d.y], axes: bodyA, radii: [sz * 0.22, sz * 0.16, sz * 0.42], color: [1, 1, 1], spec: 0.2, alpha: 1, lit: 1, night: night });
+        const fanA = axes((d.rot || 0) - Math.PI / 2 + flick * 0.8, flick * 0.4, 0);
+        const fan = bptSafe(A, d.x, 4, d.y, 0, 0, sz * 0.36);
+        push({ kind: 'toy', toy: 'fantail', pos: fan, axes: { right: fanA.right, up: fanA.up, back: fanA.forward }, radii: [sz * 0.28, sz * 0.08, sz * 0.22], color: [1, 1, 1], spec: 0.12, alpha: 1, lit: 1, glow: 0.03, night: night });
         for (const s of [-1, 1]) {
-          const claw = bptSafe(A, d.x, 10, d.y, s * sz * 0.22, 2, -sz * 0.28);
-          push({ kind: 'ell', pos: claw, axes: A, radii: [sz * 0.08, sz * 0.05, sz * 0.14], color: [0.92, 0.36, 0.22], spec: 0.25, alpha: 1, lit: 1, night: night });
+          const clawP = bptSafe(A, d.x, 5, d.y, s * sz * 0.28, 1, -sz * 0.28);
+          const CA = axes((d.rot || 0) + s * 0.9, 0.2, s * 0.3);
+          push({ kind: 'toy', toy: 'claw', pos: clawP, axes: CA, radii: [sz * 0.12, sz * 0.1, sz * 0.22], color: [1, 0.92, 0.88], spec: 0.25, alpha: 1, lit: 1, night: night });
         }
       } else if (d.kind === 'tadpole') {
-        const A = axes((d.rot || 0), 0, 0);
-        seat(d.x, d.y, sz * 0.28, sz * 0.16);
-        push({ kind: 'ell', pos: [d.x, 6, d.y], axes: A, radii: [sz * 0.34, sz * 0.22, sz * 0.28], color: [0.22, 0.2, 0.16], spec: 0.14, alpha: 1, lit: 1, night: night });
-        const eye = bptSafe(A, d.x, 8, d.y, sz * 0.1, 2, -sz * 0.16);
-        push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.08, sz * 0.08, sz * 0.08], color: EYE, spec: 0.4, alpha: 1, lit: 1, night: 0 });
-        const tail = bptSafe(A, d.x, 4, d.y, 0, Math.sin(t * 8 + (d.ph || 0)) * 6, sz * 0.55);
-        push({ kind: 'cap', p0: [d.x, 5, d.y], p1: tail, rad: 2.4, color: [0.16, 0.14, 0.1], spec: 0.06, alpha: 1, lit: 1, night: night });
+        const wag = Math.sin(t * 8 + (d.ph || 0));
+        const A = axes(d.rot || 0, 0, wag * 0.15);
+        seat(d.x, d.y, sz * 0.3, sz * 0.16);
+        const bodyA = { right: A.right, up: A.up, back: A.forward };
+        push({ kind: 'toy', toy: 'tadpole', pos: [d.x, 2, d.y], axes: bodyA, radii: [sz * 0.42, sz * 0.28, sz * 0.48], color: [1, 1, 1], spec: 0.14, alpha: 1, lit: 1, night: night });
+        const eye = bptSafe(A, d.x, sz * 0.16, d.y, sz * 0.1, sz * 0.06, -sz * 0.18);
+        push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.07, sz * 0.07, sz * 0.07], color: EYE, spec: 0.4, alpha: 1, lit: 1, night: 0 });
+        push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.03, sz * 0.03, sz * 0.03], color: PUPIL, spec: 0.1, alpha: 1, lit: 1, night: 0 });
+        const tailA = axes((d.rot || 0) + wag * 0.45, 0, 0);
+        const tailP = bptSafe(A, d.x, 3, d.y, 0, 0, sz * 0.28);
+        push({ kind: 'toy', toy: 'fin', pos: tailP, axes: { right: tailA.right, up: tailA.up, back: tailA.forward }, radii: [sz * 0.04, sz * 0.16, sz * 0.42], color: [0.35, 0.28, 0.2], spec: 0.06, alpha: 0.95, lit: 1, glow: 0.04, night: night });
       } else if (d.kind === 'shrimp') {
-        const ox = d.ox || 0, A = axes(t * 0.6 + (d.ph || 0), 0.4, 0);
-        seat(d.x + ox, d.y, sz * 0.3, sz * 0.14);
-        let prev = [d.x + ox, 6, d.y];
-        for (let i = 0; i < 3; i++) {
-          const nxt = [d.x + ox + (i + 1) * sz * 0.16, 5 + Math.sin(i + t * 3) * 2, d.y + (i - 1) * sz * 0.05];
-          push({ kind: 'cap', p0: prev, p1: nxt, rad: sz * (0.09 - i * 0.015), color: [0.95, 0.62, 0.5], spec: 0.3, alpha: 1, lit: 1, night: night });
-          prev = nxt;
-        }
-        push({ kind: 'ell', pos: [d.x + ox, 7, d.y], axes: A, radii: [sz * 0.12, sz * 0.08, sz * 0.1], color: [1, 0.72, 0.58], spec: 0.35, alpha: 1, lit: 1, night: night });
+        const ox = d.ox || 0;
+        const A = axes(t * 0.6 + (d.ph || 0), 0.15, 0);
+        seat(d.x + ox, d.y, sz * 0.32, sz * 0.16);
+        push({ kind: 'toy', toy: 'shrimp', pos: [d.x + ox, 2, d.y], axes: { right: A.right, up: A.up, back: A.forward }, radii: [sz * 0.34, sz * 0.22, sz * 0.46], color: [1, 1, 1], spec: 0.32, alpha: 1, lit: 1, glow: 0.03, night: night });
       } else if (d.name === 'lotus_flower') {
         seat(d.x, d.y, sz * 0.7, sz * 0.5);
-        push({ kind: 'ell', pos: [d.x, 3.2, d.y], axes: ID, radii: [sz * 0.62, 2.2, sz * 0.48], color: [0.28, 0.62, 0.28], spec: 0.12, alpha: 1, lit: 1, night: night });
-        push({ kind: 'cap', p0: [d.x, 3, d.y], p1: [d.x, 16, d.y], rad: 2.6, color: [0.2, 0.5, 0.24], spec: 0.05, alpha: 1, lit: 1, night: night });
-        for (let i = 0; i < 6; i++) {
-          const a = i / 6 * Math.PI * 2 + t * 0.15;
-          push({ kind: 'ell', pos: [d.x + Math.cos(a) * sz * 0.2, 14, d.y + Math.sin(a) * sz * 0.2], axes: axes(a, 0.7, 0), radii: [sz * 0.16, sz * 0.06, sz * 0.3], color: i % 2 ? [0.96, 0.55, 0.7] : [0.9, 0.4, 0.58], spec: 0.18, alpha: 1, lit: 1, warm: 0.08, night: night });
+        push({ kind: 'toy', toy: 'lily', pos: [d.x, 1.2, d.y], axes: ID, radii: [sz * 0.55, 6, sz * 0.42], color: [0.85, 1, 0.75], spec: 0.1, alpha: 1, lit: 1, night: night });
+        for (let layer = 0; layer < 2; layer++) {
+          const n = layer === 0 ? 6 : 5;
+          for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2 + layer * 0.4 + t * 0.08;
+            const PA = axes(a, 0.85 - layer * 0.25, 0);
+            const p = [d.x + Math.cos(a) * sz * (0.08 + layer * 0.04), 8 + layer * 4, d.y + Math.sin(a) * sz * (0.08 + layer * 0.04)];
+            push({ kind: 'toy', toy: 'petal', pos: p, axes: PA, radii: [sz * 0.22, sz * 0.16, sz * 0.36], color: layer ? [1, 0.72, 0.82] : [1, 0.45, 0.62], spec: 0.16, alpha: 1, lit: 1, warm: 0.06, glow: 0.05, night: night });
+          }
         }
-        push({ kind: 'ell', pos: [d.x, 16, d.y], axes: ID, radii: [sz * 0.14, sz * 0.1, sz * 0.14], color: [0.98, 0.84, 0.28], spec: 0.35, alpha: 1, lit: 1, warm: 0.2, night: night });
+        push({ kind: 'toy', toy: 'pod', pos: [d.x, 12, d.y], axes: ID, radii: [sz * 0.16, sz * 0.1, sz * 0.16], color: [1, 1, 1], spec: 0.2, alpha: 1, lit: 1, warm: 0.12, night: night });
       } else if (d.name === 'duckweed_cluster' || d.name === 'small_lily_leaf') {
         seat(d.x, d.y, sz * 0.4, sz * 0.28);
         const n = d.name === 'duckweed_cluster' ? 4 : 1;
-        const col = d.name === 'duckweed_cluster' ? [0.34, 0.7, 0.3] : [0.46, 0.78, 0.28];
+        const tintC = d.name === 'duckweed_cluster' ? [0.75, 1, 0.7] : [0.9, 1, 0.75];
         for (let i = 0; i < n; i++) {
           const a = (d.ph || 0) + i * 1.6;
-          const ox = Math.cos(a) * sz * (n > 1 ? 0.18 : 0), oz = Math.sin(a) * sz * (n > 1 ? 0.14 : 0);
-          push({ kind: 'ell', pos: [d.x + ox, 3.4, d.y + oz], axes: axes(a, 0, 0), radii: [sz * 0.28, 1.8, sz * 0.2], color: col, spec: 0.12, alpha: 1, lit: 1, night: night });
+          const ox = Math.cos(a) * sz * (n > 1 ? 0.2 : 0), oz = Math.sin(a) * sz * (n > 1 ? 0.14 : 0);
+          const sc = n > 1 ? 0.22 : 0.34;
+          push({ kind: 'toy', toy: 'lily', pos: [d.x + ox, 1.4, d.y + oz], axes: axes(a, 0, 0), radii: [sz * sc, 4, sz * sc * 0.8], color: tintC, spec: 0.1, alpha: 1, lit: 1, night: night });
         }
       } else {
         seat(d.x, d.y, sz * 0.3, sz * 0.2);
-        push({ kind: 'ell', pos: [d.x, sz * 0.2, d.y], axes: ID, radii: [sz * 0.32, sz * 0.2, sz * 0.26], color: [0.42, 0.62, 0.36], spec: 0.1, alpha: 1, lit: 1, night: night });
+        push({ kind: 'toy', toy: 'stone', pos: [d.x, 0, d.y], axes: ID, radii: [sz * 0.32, sz * 0.22, sz * 0.26], color: [0.7, 0.85, 0.65], spec: 0.08, alpha: 1, lit: 1, night: night });
       }
     });
     (st.koi || []).forEach(f => {
@@ -434,33 +438,43 @@ WW.World3D = (function () {
       const yaw = (f.a || 0) + Math.PI / 2, A = axes(yaw, 0, 0), wag = Math.sin(f.tail || 0) * 0.55;
       const sz = f.size || 80;
       const gold = (f.name || '').indexOf('carp') === 0;
-      const bodyC = gold ? [0.95, 0.55, 0.16] : [0.92, 0.32, 0.18];
-      seat(f.x, f.y, sz * 0.22, sz * 0.12);
-      push({ kind: 'ell', pos: [f.x, 9, f.y], axes: A, radii: [sz * 0.11, sz * 0.09, sz * 0.24], color: bodyC, spec: 0.32, alpha: 1, lit: 1, night: night * 0.35 });
-      push({ kind: 'ell', pos: [f.x, 7, f.y], axes: A, radii: [sz * 0.07, sz * 0.04, sz * 0.16], color: [0.98, 0.86, 0.62], spec: 0.15, alpha: 1, lit: 1, night: night * 0.2 });
+      const tintC = gold ? [1, 0.72, 0.42] : [1, 0.42, 0.32];
+      seat(f.x, f.y, sz * 0.28, sz * 0.14);
+      const face = { right: A.right, up: A.up, back: A.forward };
+      push({ kind: 'toy', toy: 'fish', pos: [f.x, 10, f.y], axes: face, radii: [sz * 0.16, sz * 0.12, sz * 0.3], color: tintC, spec: 0.34, alpha: 1, lit: 1, glow: 0.03, night: night * 0.35 });
       const tailA = axes(yaw + wag, 0, 0);
-      const tail = [f.x + A.back[0] * sz * 0.22, 9, f.y + A.back[2] * sz * 0.22];
-      push({ kind: 'ell', pos: tail, axes: tailA, radii: [sz * 0.02, sz * 0.12, sz * 0.1], color: [0.98, 0.62, 0.28], spec: 0.2, alpha: 1, lit: 1, night: night * 0.35 });
-      const eye = [f.x - A.back[0] * sz * 0.16 + A.right[0] * sz * 0.06, 12, f.y - A.back[2] * sz * 0.16 + A.right[2] * sz * 0.06];
-      push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.035, sz * 0.035, sz * 0.035], color: EYE, spec: 0.45, alpha: 1, lit: 1, night: 0 });
-      push({ kind: 'ell', pos: [eye[0], eye[1], eye[2]], axes: ID, radii: [sz * 0.016, sz * 0.016, sz * 0.016], color: PUPIL, spec: 0.1, alpha: 1, lit: 1, night: 0 });
+      const tail = [f.x - A.forward[0] * sz * 0.26, 10, f.y - A.forward[2] * sz * 0.26];
+      push({ kind: 'toy', toy: 'tail', pos: tail, axes: { right: tailA.right, up: tailA.up, back: tailA.forward }, radii: [sz * 0.05, sz * 0.16, sz * 0.14], color: tintC, spec: 0.16, alpha: 1, lit: 1, glow: 0.04, night: night * 0.3 });
+      for (const s of [-1, 1]) {
+        const finP = [f.x + A.right[0] * s * sz * 0.12, 8, f.y + A.right[2] * s * sz * 0.12];
+        const FA = { right: A.up, up: [A.right[0] * s, A.right[1] * s, A.right[2] * s], back: A.forward };
+        push({ kind: 'toy', toy: 'fin', pos: finP, axes: FA, radii: [sz * 0.025, sz * 0.2, sz * 0.16], color: tintC, spec: 0.1, alpha: 0.95, lit: 1, glow: 0.05, night: night * 0.3 });
+      }
+      const dorsal = [f.x, 10 + sz * 0.08, f.y];
+      push({ kind: 'toy', toy: 'fin', pos: dorsal, axes: { right: A.right, up: A.forward, back: A.up }, radii: [sz * 0.02, sz * 0.1, sz * 0.08], color: tintC, spec: 0.1, alpha: 1, lit: 1, glow: 0.03, night: night * 0.3 });
+      const eye = [f.x + A.forward[0] * sz * 0.16 + A.right[0] * sz * 0.07, 12, f.y + A.forward[2] * sz * 0.16 + A.right[2] * sz * 0.07];
+      push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.038, sz * 0.038, sz * 0.038], color: EYE, spec: 0.5, alpha: 1, lit: 1, night: 0 });
+      push({ kind: 'ell', pos: eye, axes: ID, radii: [sz * 0.016, sz * 0.016, sz * 0.016], color: PUPIL, spec: 0.1, alpha: 1, lit: 1, night: 0 });
     });
     (st.bubbles || []).forEach(b => {
       if (!vis(b.x, b.y, 20)) return;
       const u = b.t / (WW.DECO && WW.DECO.BUBBLE_TIME || 1.5);
-      push({ kind: 'ell', pos: [b.x, 6 + u * 36, b.y], axes: ID, radii: [b.s * 0.18, b.s * 0.18, b.s * 0.18], color: [0.85, 0.95, 0.95], spec: 0.8, alpha: 0.45 * (1 - u), lit: 1, night: 0 });
+      const br = b.s * 0.2;
+      push({ kind: 'ell', pos: [b.x, 6 + u * 36, b.y], axes: ID, radii: [br, br, br], color: [0.75, 0.92, 0.96], spec: 0.85, alpha: 0.42 * (1 - u), lit: 1, night: 0 });
+      push({ kind: 'ell', pos: [b.x - br * 0.3, 6 + u * 36 + br * 0.3, b.y - br * 0.2], axes: ID, radii: [br * 0.28, br * 0.28, br * 0.28], color: [1, 1, 1], spec: 0, alpha: 0.7 * (1 - u), lit: 0, night: 0 });
     });
     (st.drops || []).forEach(d => {
-      push({ kind: 'ell', pos: [d.x, Math.max(2, d.z || 0), d.y], axes: ID, radii: [d.s || 3, (d.s || 3) * 1.3, d.s || 3], color: [0.82, 0.94, 0.92], spec: 0.7, alpha: 0.9, lit: 1, night: 0 });
+      const ds = d.s || 3;
+      push({ kind: 'toy', toy: 'drop', pos: [d.x, Math.max(2, d.z || 0), d.y], axes: ID, radii: [ds, ds * 1.8, ds], color: [0.86, 0.96, 1], spec: 0.65, alpha: 0.9, lit: 1, night: 0 });
     });
     (st.particles || []).forEach(q => {
       const u = q.t / q.T, e = u * u;
       const x = q.x0 + (q.x1 - q.x0) * e, z = q.y0 + (q.y1 - q.y0) * e;
-      push({ kind: 'ell', pos: [x, (pose.surface || 16) + 8 + (1 - u) * 16, z], axes: ID, radii: [q.s, q.s, q.s], color: [1, 0.86, 0.55], spec: 0.4, alpha: 0.85 * (1 - u * 0.4), lit: 1, warm: 0.4, night: 0 });
+      push({ kind: 'toy', toy: 'spark', pos: [x, (pose.surface || 16) + 8 + (1 - u) * 16, z], axes: ID, radii: [q.s * 1.6, q.s, q.s * 1.6], color: [1, 0.9, 0.55], spec: 0.35, alpha: 0.85 * (1 - u * 0.4), lit: 1, warm: 0.35, night: 0 });
     });
     motes.forEach(d => {
       const a = 1 - d.t / d.life;
-      push({ kind: 'ell', pos: [d.x, d.y, d.z], axes: ID, radii: [d.r, d.r * 1.25, d.r], color: [0.78, 0.94, 0.92], spec: 0.75, alpha: 0.9 * a, lit: 1, night: 0 });
+      push({ kind: 'toy', toy: 'drop', pos: [d.x, d.y, d.z], axes: ID, radii: [d.r * 1.4, d.r * 2.2, d.r * 1.4], color: [0.85, 0.96, 1], spec: 0.6, alpha: 0.9 * a, lit: 1, night: 0 });
     });
     function addRing(x, z, rad, alpha) {
       if (alpha <= 0.02) return;
@@ -488,13 +502,9 @@ WW.World3D = (function () {
     const hw = C.W * 0.5 / Z, hh = C.H * 0.5 / Z;
     [[-0.92, 0.72], [0.9, 0.55], [-0.2, 0.92]].forEach((s, i) => {
       const x = cam.x + hw * s[0], z = cam.y + hh * s[1];
-      seat(x, z, 22, 14);
-      for (let b = 0; b < 4; b++) {
-        const sw = Math.sin(t * 1.2 + i + b) * 16;
-        const tip = [x + (b - 1.5) * 12 + sw, 90 + b * 28, z + b * 4];
-        push({ kind: 'cap', p0: [x + (b - 1.5) * 6, -8, z], p1: tip, rad: 4.2, color: [0.18, 0.46, 0.26], spec: 0.08, alpha: 0.95, lit: 1, night: night });
-        push({ kind: 'ell', pos: tip, axes: axes(b, 0.7, 0), radii: [5, 2, 14], color: [0.32, 0.66, 0.3], spec: 0.1, alpha: 1, lit: 1, night: night });
-      }
+      seat(x, z, 28, 16);
+      const sway = Math.sin(t * 1.2 + i) * 0.12;
+      push({ kind: 'toy', toy: 'grass', pos: [x, -4, z], axes: axes(sway, 0, sway), radii: [36, 120, 28], color: [1, 1, 1], spec: 0.05, alpha: 0.98, lit: 1, glow: 0.03, night: night });
     });
     const fl = st.fly;
     if (fl && fl.x != null) {
@@ -540,7 +550,9 @@ WW.World3D = (function () {
         const h = 280 - cycle;
         const wx = cam.x + ((i * 131.7 + rnd * 40) % spanX) - spanX * 0.5;
         const wz = cam.y + ((i * 87.3 + cycle * 0.12) % spanZ) - spanZ * 0.5;
-        push({ kind: 'cap', p0: [wx + 14, h + 42, wz + 6], p1: [wx, Math.max(2, h), wz], rad: 1.7, color: [0.82, 0.92, 0.98], spec: 0.4, alpha: 0.78, lit: 1, night: night * 0.3 });
+        const p0 = [wx, Math.max(4, h), wz], p1 = [wx + 12, h + 38, wz + 4];
+        const B = segBasis(p0, p1);
+        push({ kind: 'toy', toy: 'drop', pos: p0, axes: { right: B.right, up: B.up, back: B.back }, radii: [2.4, B.len, 2.4], color: [0.86, 0.95, 1], spec: 0.5, alpha: 0.8, lit: 1, night: night * 0.3 });
       }
     }
     if ((lv.wind || 0) > 0.04) {
@@ -555,7 +567,7 @@ WW.World3D = (function () {
         const p = (t * 0.45 + i * 0.17) % 1;
         const x = cam.x + ((i * 190) % (C.W / Z)) - C.W / Z * 0.4;
         const z = cam.y + ((i * 140) % (C.H / Z)) - C.H / Z * 0.4;
-        push({ kind: 'ell', pos: [x, 5, z], axes: ID, radii: [3.5, 1.2, 3.5], color: [1, 0.9, 0.55], spec: 0.2, alpha: 0.45 * lv.sun * Math.sin(p * Math.PI), lit: 1, warm: 0.6, glow: 0.2, night: 0 });
+        push({ kind: 'toy', toy: 'spark', pos: [x, 6, z], axes: ID, radii: [6, 3, 6], color: [1, 0.92, 0.55], spec: 0.2, alpha: 0.45 * lv.sun * Math.sin(p * Math.PI), lit: 1, warm: 0.5, glow: 0.15, night: 0 });
       }
     }
     (st.wp || []).forEach(q => {
@@ -565,7 +577,7 @@ WW.World3D = (function () {
         const w = unscreen(q.x, q.y, h);
         const col = q.ty === 'petal' ? [1, 0.72, 0.8] : hex(q.col, [0.9, 0.55, 0.22]);
         const spin = axes((q.ph || 0) + q.t * (landed ? 0 : 2), landed ? 1.15 : Math.sin(q.t * 3) * 0.5, 0);
-        push({ kind: 'ell', pos: [w[0], h, w[1]], axes: spin, radii: q.ty === 'petal' ? [8, 2.2, 4.5] : [13, 2.4, 6.5], color: col, spec: 0.15, alpha: landed ? Math.max(0, 1 - (q.ft || 0) / 4) : 0.95, lit: 1, warm: 0.12, night: night * 0.4 });
+        push({ kind: 'toy', toy: q.ty === 'petal' ? 'petal' : 'leaf', pos: [w[0], h, w[1]], axes: spin, radii: q.ty === 'petal' ? [10, 6, 14] : [14, 8, 18], color: col, spec: 0.12, alpha: landed ? Math.max(0, 1 - (q.ft || 0) / 4) : 0.95, lit: 1, warm: 0.08, glow: 0.03, night: night * 0.4 });
         if (landed) seat(w[0], w[1], 10, 6);
       } else {
         const h = 48 + Math.sin((q.p || 0) + t * 3) * 16;
@@ -587,25 +599,20 @@ WW.World3D = (function () {
       const cols = [[0.95, 0.35, 0.35], [1, 0.62, 0.28], [1, 0.88, 0.35], [0.45, 0.82, 0.45], [0.4, 0.72, 0.95], [0.55, 0.45, 0.95]];
       const cx = cam.x, cz = cam.y - hh * 0.15;
       cols.forEach((col, i) => {
-        const R = 240 - i * 16;
-        for (let k = 0; k < 7; k++) {
-          const a0 = Math.PI * (0.14 + 0.72 * k / 7), a1 = Math.PI * (0.14 + 0.72 * (k + 1) / 7);
-          const p0 = [cx + Math.cos(Math.PI - a0) * R, 36 + Math.sin(a0) * 210, cz - 30 - i * 10];
-          const p1 = [cx + Math.cos(Math.PI - a1) * R, 36 + Math.sin(a1) * 210, cz - 30 - i * 10];
-          push({ kind: 'cap', p0: p0, p1: p1, rad: 6, color: col, spec: 0.15, alpha: 0.55 * lv.rainbow, lit: 1, glow: 0.12, night: 0 });
-        }
+        const R = 260 - i * 18;
+        push({ kind: 'toy', toy: 'arc', pos: [cx, 30, cz - 20 - i * 6], axes: ID, radii: [R, R * 0.72, 8], color: col, spec: 0.1, alpha: 0.5 * lv.rainbow, lit: 1, glow: 0.08, night: 0 });
       });
     }
     if (WW.SkinFX && WW.SkinFX.step) WW.SkinFX.step(st);
     const live = WW.SkinFX && WW.SkinFX.live ? WW.SkinFX.live() : null;
     if (live) {
       (live.trail || []).forEach(p => {
-        push({ kind: 'ell', pos: [p.x, p.h || 20, p.y], axes: ID, radii: [4, 4, 4], color: [1, 0.9, 0.45], spec: 0.3, alpha: Math.max(0, 1 - p.t / 0.6), lit: 1, warm: 0.4, glow: 0.25, night: 0 });
+        push({ kind: 'toy', toy: 'spark', pos: [p.x, p.h || 20, p.y], axes: ID, radii: [7, 6, 7], color: [1, 0.92, 0.45], spec: 0.3, alpha: Math.max(0, 1 - p.t / 0.6), lit: 1, warm: 0.35, glow: 0.2, night: 0 });
       });
       (live.bits || []).forEach(b => {
         const q = b.t / b.L, al = Math.max(0, 1 - q);
-        if (b.k === 's') push({ kind: 'ell', pos: [b.x, b.h || 16, b.y], axes: ID, radii: [5, 5, 2], color: (b.t * 12 | 0) % 2 ? [1, 0.95, 0.6] : [0.75, 0.86, 1], spec: 0.4, alpha: al, lit: 1, warm: 0.2, night: 0 });
-        else push({ kind: 'ell', pos: [b.x, b.h || 12, b.y], axes: axes(b.a || 0, 0.4, 0), radii: [7, 1.6, 3.5], color: [0.35, 0.78, 0.4], spec: 0.1, alpha: al, lit: 1, night: night * 0.3 });
+        if (b.k === 's') push({ kind: 'toy', toy: 'spark', pos: [b.x, b.h || 16, b.y], axes: axes(b.t * 4, 0, 0), radii: [8, 5, 8], color: (b.t * 12 | 0) % 2 ? [1, 0.95, 0.6] : [0.75, 0.86, 1], spec: 0.35, alpha: al, lit: 1, warm: 0.15, night: 0 });
+        else push({ kind: 'toy', toy: 'leaf', pos: [b.x, b.h || 12, b.y], axes: axes(b.a || 0, 0.5, 0), radii: [8, 5, 12], color: [0.45, 0.82, 0.38], spec: 0.08, alpha: al, lit: 1, night: night * 0.3 });
       });
       (live.rings || []).forEach(r => {
         const q = r.t / 0.8, rad = 30 + 90 * q;
@@ -618,7 +625,7 @@ WW.World3D = (function () {
       const h = Math.max(8, 150 - c.t * 120);
       const w = unscreen(c.x, c.y, h);
       const spin = Math.abs(Math.cos(c.t * 9 + (c.sp || 0)));
-      push({ kind: 'ell', pos: [w[0], h, w[1]], axes: axes(c.t * 6, 0, 0), radii: [(c.s || 10) * Math.max(0.25, spin), 2.2, c.s || 10], color: [0.95, 0.74, 0.22], spec: 0.45, alpha: Math.min(1, (1.3 - c.t) / 0.3), lit: 1, warm: 0.35, night: 0 });
+      push({ kind: 'toy', toy: 'coin', pos: [w[0], h, w[1]], axes: axes(c.t * 6, 0, 0), radii: [(c.s || 10) * Math.max(0.28, spin), (c.s || 10) * 0.28, c.s || 10], color: [1, 1, 1], spec: 0.55, alpha: Math.min(1, (1.3 - c.t) / 0.3), lit: 1, warm: 0.25, night: 0 });
     });
     (st.fizz || []).forEach(b => {
       const q = b.t / b.T;
@@ -662,6 +669,12 @@ WW.World3D = (function () {
     const m = { count: built.idx.length };
     m.p = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.p); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(built.pos), gl.STATIC_DRAW);
     m.n = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.n); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(built.nrm), gl.STATIC_DRAW);
+    let col = built.col;
+    if (!col || col.length !== built.pos.length) {
+      col = new Float32Array(built.pos.length);
+      for (let i = 0; i < col.length; i++) col[i] = 1;
+    }
+    m.c = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.c); gl.bufferData(gl.ARRAY_BUFFER, col instanceof Float32Array ? col : new Float32Array(col), gl.STATIC_DRAW);
     m.i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(built.idx), gl.STATIC_DRAW);
     if (built.uv) { m.uv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, m.uv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(built.uv), gl.STATIC_DRAW); }
     return m;
@@ -752,22 +765,25 @@ WW.World3D = (function () {
     'precision mediump float;',
     'attribute vec3 aPos;',
     'attribute vec3 aNrm;',
+    'attribute vec3 aCol;',
     'uniform mat4 uModel;',
     'uniform mat3 uNMat;',
     'uniform float uCamX, uCamY, uZoom, uLift, uW, uH, uShakeX, uShakeY;',
-    'varying vec3 vN; varying vec3 vP;',
+    'varying vec3 vN; varying vec3 vP; varying vec3 vCol;',
     'void main(){',
     '  vec3 p = (uModel * vec4(aPos, 1.0)).xyz;',
     '  float sx = (p.x - uCamX) * uZoom + uShakeX;',
     '  float sy = (p.z - uCamY) * uZoom - p.y * uZoom * uLift + uShakeY;',
     '  float nz = clamp((uCamY - p.z) * 0.00042 - p.y * 0.0011, -0.92, 0.92);',
     '  gl_Position = vec4(sx / (uW * 0.5), -sy / (uH * 0.5), nz, 1.0);',
-    '  vN = uNMat * aNrm; vP = p;',
+    '  vN = uNMat * aNrm; vP = p; vCol = aCol;',
     '}',
   ].join('\n');
+  // One warm sun, high-key fill, gloss only where the mesh asks for it.
+  // Shade carries a little warm plastic so thin fins and petals are not dead black.
   const FS = [
     'precision mediump float;',
-    'varying vec3 vN; varying vec3 vP;',
+    'varying vec3 vN; varying vec3 vP; varying vec3 vCol;',
     'uniform vec3 uColor, uLight, uView;',
     'uniform float uSpec, uNight, uGlow, uWarm, uAlpha, uLit;',
     'void main(){',
@@ -775,20 +791,19 @@ WW.World3D = (function () {
     '  vec3 L = normalize(uLight);',
     '  vec3 V = normalize(uView);',
     '  float nd = dot(N, L);',
-    '  float wrap = smoothstep(-0.35, 0.05, nd) * 0.42 + smoothstep(0.05, 0.72, nd) * 0.58;',
-    '  float spec = pow(max(dot(N, normalize(L + V)), 0.0), 10.0) * uSpec;',
-    '  float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6);',
+    '  float wrap = smoothstep(-0.55, 0.15, nd) * 0.48 + smoothstep(0.15, 0.85, nd) * 0.52;',
+    '  vec3 albedo = uColor * vCol;',
     '  float up = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);',
-    '  vec3 sky = mix(vec3(0.93, 0.97, 0.95), vec3(0.55, 0.62, 0.82), uNight);',
-    '  vec3 amb = mix(vec3(0.55, 0.62, 0.58), sky, up);',
-    '  vec3 key = mix(vec3(1.0, 0.97, 0.9), vec3(0.72, 0.8, 0.98), uNight);',
-    '  vec3 lit = uColor * (amb * 0.34 + key * wrap * 0.78);',
-    '  lit += vec3(1.0, 1.0, 0.98) * spec * 0.55;',
-    '  lit += vec3(1.0, 1.0, 1.0) * rim * 0.1;',
-    '  lit += vec3(1.0, 0.62, 0.28) * uWarm * clamp(N.y, 0.0, 1.0);',
-    '  lit += uColor * uGlow;',
-    '  lit *= mix(0.82, 1.02, clamp(N.y, 0.0, 1.0));',
-    '  gl_FragColor = vec4(mix(uColor, lit, uLit), uAlpha);',
+    '  vec3 sky = mix(vec3(0.78, 0.93, 1.0), vec3(0.28, 0.38, 0.62), uNight);',
+    '  vec3 amb = mix(vec3(0.62, 0.5, 0.38), sky, up);',
+    '  vec3 key = mix(vec3(1.0, 0.97, 0.88), vec3(0.7, 0.78, 0.98), uNight);',
+    '  vec3 lit = albedo * (amb * 0.46 + key * wrap * 0.82);',
+    '  lit += albedo * vec3(1.0, 0.46, 0.34) * (1.0 - wrap) * 0.1;',
+    '  float spec = pow(max(dot(N, normalize(L + V)), 0.0), 28.0) * uSpec;',
+    '  lit += vec3(1.0, 0.98, 0.92) * spec * 0.5;',
+    '  lit += vec3(1.0, 0.62, 0.28) * uWarm * up;',
+    '  lit += albedo * uGlow;',
+    '  gl_FragColor = vec4(mix(albedo, lit, uLit), uAlpha);',
     '}',
   ].join('\n');
   const WVS = [
@@ -819,8 +834,8 @@ WW.World3D = (function () {
     '  float dhdx = cos(w.x * 0.02 + uTime * 1.35) * 0.034 + cos((w.x + w.y) * 0.015 + uTime * 0.75) * 0.01575;',
     '  float dhdz = -sin(w.y * 0.017 - uTime * 1.1) * 0.02295 + cos((w.x + w.y) * 0.015 + uTime * 0.75) * 0.01575;',
     '  vec3 N = normalize(vec3(-dhdx, 1.0, -dhdz));',
-    '  vec3 shallowC = mix(vec3(0.42, 0.88, 0.86), vec3(0.18, 0.42, 0.55), uNight);',
-    '  vec3 deepC = mix(vec3(0.04, 0.38, 0.62), vec3(0.02, 0.10, 0.26), uNight);',
+    '  vec3 shallowC = mix(vec3(0.64, 0.95, 0.90), vec3(0.22, 0.48, 0.62), uNight);',
+    '  vec3 deepC = mix(vec3(0.02, 0.26, 0.55), vec3(0.015, 0.07, 0.20), uNight);',
     '  vec3 sand = vec3(0.82, 0.74, 0.48);',
     '  float shore = 1.0; float foam = 0.0; float shade = 0.0; float peb = 0.0; float wet = 0.0;',
     '  vec2 dir = normalize(vec2(0.42, 1.0));',
@@ -829,15 +844,15 @@ WW.World3D = (function () {
     '    if (r > 1.0) {',
     '      vec2 c = uPad[i].xy;',
     '      float dist = length(w - c);',
-    '      shore = min(shore, smoothstep(r * 1.05, r * 3.1, dist));',
+    '      shore = min(shore, smoothstep(r * 1.02, r * 4.4, dist));',
     '      float ring = smoothstep(r * 1.22, r * 1.04, dist) * (1.0 - smoothstep(r * 1.04, r * 0.9, dist));',
     '      foam = max(foam, ring);',
     '      float ring2 = smoothstep(r * 1.55, r * 1.38, dist) * (1.0 - smoothstep(r * 1.38, r * 1.24, dist));',
     '      foam = max(foam, ring2 * 0.55);',
     '      wet = max(wet, smoothstep(r * 1.7, r * 1.15, dist) * (1.0 - smoothstep(r * 1.15, r * 0.98, dist)));',
-    '      vec2 sc = c + dir * r * 1.05;',
-    '      float sd = length((w - sc) / (r * vec2(0.55, 1.45)));',
-    '      shade = max(shade, (1.0 - smoothstep(0.0, 1.12, sd)) * 0.78);',
+    '      vec2 sc = c + dir * r * 1.45;',
+    '      float sd = length((w - sc) / (r * vec2(0.42, 1.9)));',
+    '      shade = max(shade, (1.0 - smoothstep(0.0, 1.15, sd)) * 0.72);',
     '      float stone = sin(w.x * 0.055 + float(i) * 1.9) * sin(w.y * 0.05 + 0.6);',
     '      peb = max(peb, wet * smoothstep(0.62, 0.9, stone));',
     '    }',
@@ -872,13 +887,18 @@ WW.World3D = (function () {
   ].join('\n');
 
   function boot(gl, surface, W, H) {
-    const prog = compile(gl, VS, FS, ['aPos', 'aNrm']);
+    const prog = compile(gl, VS, FS, ['aPos', 'aNrm', 'aCol']);
     const water = compile(gl, WVS, WFS, ['aXZ']);
     if (!prog || !water) return null;
     const loc = (p, n) => gl.getUniformLocation(p, n);
-    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+    gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+    const toys = {};
+    if (WW.Toy && WW.Toy.build) {
+      const src = WW.Toy.build();
+      Object.keys(src).forEach(function (k) { toys[k] = meshUpload(gl, src[k]); });
+    }
     return {
-      gl: gl, surface: surface, W: W, H: H, prog: prog, water: water,
+      gl: gl, surface: surface, W: W, H: H, prog: prog, water: water, toys: toys,
       sphere: meshUpload(gl, buildSphere(8, 12)),
       cyl: meshUpload(gl, buildCylinder(16)),
       dia: meshUpload(gl, buildDiamond()),
@@ -938,6 +958,7 @@ WW.World3D = (function () {
     gl.uniform1f(U.glow, glow || 0); gl.uniform1f(U.night, night || 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.p); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.n); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    if (mesh.c) { gl.bindBuffer(gl.ARRAY_BUFFER, mesh.c); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.i);
     gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
   }
@@ -969,10 +990,10 @@ WW.World3D = (function () {
     const gl = pk.gl, C = WW.CONFIG, cam = st.cam || { x: 0, y: 0 };
     const bw = gl.drawingBufferWidth || pk.W, bh = gl.drawingBufferHeight || pk.H;
     gl.viewport(0, 0, bw, bh);
-    gl.clearColor(0.05, 0.40, 0.58, 1);
+    gl.clearColor(0.04, 0.32, 0.55, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
-    gl.disableVertexAttribArray(1);
+    gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
     gl.useProgram(pk.water);
     camUniforms(gl, st, pk.WU);
     gl.uniform1f(pk.WU.span, 1700); gl.uniform1f(pk.WU.time, st.time || 0);
@@ -990,7 +1011,7 @@ WW.World3D = (function () {
     gl.bindBuffer(gl.ARRAY_BUFFER, pk.grid.p); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, pk.grid.i);
     gl.drawElements(gl.TRIANGLES, pk.grid.count, gl.UNSIGNED_SHORT, 0);
-    gl.enableVertexAttribArray(1);
+    gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
     gl.useProgram(pk.prog);
     camUniforms(gl, st, pk.U);
     gl.uniform3f(pk.U.light, -0.38, 0.86, -0.42); gl.uniform3f(pk.U.view, 0.05, 0.58, 0.8);
@@ -1015,6 +1036,12 @@ WW.World3D = (function () {
         drawLit(pk, pk.sphere, col, p.spec, p.alpha, p.lit, 0, p.glow, p.night);
         setM(ID.right, ID.up, ID.back, [p.rad, p.rad, p.rad], p.p1);
         drawLit(pk, pk.sphere, col, p.spec, p.alpha, p.lit, 0, p.glow, p.night);
+      } else if (p.kind === 'toy') {
+        const mesh = pk.toys && pk.toys[p.toy];
+        if (!mesh) return;
+        const A = p.axes || ID;
+        setM(A.right, A.up, A.back, p.radii, p.pos);
+        drawLit(pk, mesh, col, p.spec, p.alpha, p.lit, p.warm, p.glow, p.night);
       } else if (p.kind === 'ring') {
         setM(ID.right, ID.up, ID.back, [p.radii[0], 2.5, p.radii[2]], p.pos);
         drawLit(pk, pk.ring, col, 0, p.alpha, 0, 0, 0, 0);
@@ -1063,7 +1090,7 @@ WW.World3D = (function () {
         const grd = ctx.createRadialGradient(b[0] - rw * 0.3, b[1] - rh * 0.35, 4, b[0], b[1], rw);
         grd.addColorStop(0, css(p.color, 1.25, 1)); grd.addColorStop(1, css(p.color, 0.7, 1));
         ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(b[0], b[1], Math.max(1, rw), Math.max(1, rh), 0, 0, 6.2832); ctx.fill();
-      } else if (p.kind === 'ell' || p.kind === 'cap') {
+      } else if (p.kind === 'ell' || p.kind === 'cap' || p.kind === 'toy') {
         const pos = p.kind === 'cap' ? [(p.p0[0] + p.p1[0]) / 2, (p.p0[1] + p.p1[1]) / 2, (p.p0[2] + p.p1[2]) / 2] : p.pos;
         const radii = p.kind === 'cap' ? [p.rad, p.rad, Math.max(p.rad, len(sub(p.p1, p.p0)) * 0.5)] : p.radii;
         const s = project(st, pos[0], pos[2], pos[1]);
